@@ -1,0 +1,128 @@
+# job-radar settings. Edit this file to change what gets posted; no code changes needed.
+
+[filters]
+# A job's location must contain one of these (case-insensitive) to count as UK or remote.
+uk_locations = [
+  "united kingdom", "england", "scotland", "wales", "northern ireland", "uk",
+  "london", "manchester", "salford", "bristol", "bath", "birmingham", "leeds",
+  "sheffield", "liverpool", "newcastle", "guildford", "leamington", "oxford",
+  "cambridge", "brighton", "bournemouth", "exeter", "cardiff", "glasgow",
+  "edinburgh", "dundee", "nottingham", "derby", "daresbury", "taunton", "remote",
+]
+
+# ...unless it also contains one of these (e.g. "Remote, United States").
+non_uk_locations = [
+  "united states", "usa", "canada", "montreal", "los angeles", "austin",
+  "frankfurt", "germany", "dublin", "australia", "sydney", "india",
+]
+
+# Titles containing any of these are skipped (too senior, or not Sean's field).
+exclude_title = [
+  "senior", "sr.", "lead", "principal", "director", "head of", "manager",
+  "staff ", "vp", "chief", "architect",
+  "accountant", "finance", "legal", "sales", "recruiter", "hr ", "payroll",
+  "audio", "sound", "mixer", "music", "supervisor", "speculative", "experienced",
+  "ii", "iii", "iv", "mid",
+]
+
+# ...but a title containing one of these is kept anyway (e.g. "Technical Artist (Junior-Mid)").
+always_keep_title = ["junior", "graduate", "entry", "trainee", "intern", "apprentice"]
+
+# Jobs whose source gives an experience level containing one of these are skipped.
+exclude_levels = ["mid-senior", "senior", "director", "executive", "mid"]
+
+# Sheet only: the "Experience Level" column must contain one of these.
+sheet_levels = [
+  "junior", "entry", "assistant", "intern", "graduate", "trainee",
+  "apprentice", "runner", "any",
+]
+
+# Sheet only: ignore rows older than this many days.
+sheet_max_age_days = 21
+
+# Titles containing any of these get a star in Discord: the best fits.
+star_title = [
+  "technical artist", "tech artist", "pipeline", "tools", "generalist",
+  "production assistant", "production coordinator", "assistant producer",
+  "assistant editor", "2d anim", "animator", "storyboard", "ai ", "automation",
+  "prototyp", "creative technologist", "ui artist",
+]
+
+# ---------------------------------------------------------------------------
+# Sources. Each [[sources]] block is one place to look for jobs.
+#   type = "sheet"    a public Google Sheet of listings (exported as CSV)
+#   type = "workable" a studio on Workable          (account = the name in apply.workable.com/<account>)
+#   type = "bamboohr" a studio on BambooHR          (subdomain = <subdomain>.bamboohr.com)
+#   type = "workday"  a studio on Workday           (host, tenant, site from its careers URL)
+#   type = "page"     any careers page, read with a regular expression
+#                     (pattern must have named groups "id" and "title"; link uses {id})
+# ---------------------------------------------------------------------------
+
+[[sources]]
+type = "sheet"
+name = "Animation & games job sheet"
+sheet_id = "1eR2oAXOuflr8CZeGoz3JTrsgNj3KuefbdXJOmNtjEVM"
+gid = "0"
+
+[[sources]]
+type = "page"
+name = "Blue Zoo"
+url = "https://careers.blue-zoo.co.uk/vacancies/vacancy-search-results.aspx"
+pattern = 'aria-label="Apply for (?P<title>[^"]+)"[^>]*?vacancyID=(?P<id>\d+)'
+link = "https://careers.blue-zoo.co.uk/vacancies/vacancy-apply.aspx?VacancyID={id}"
+location = "London, UK"
+
+[[sources]]
+type = "workday"
+name = "Cloud Imperium Games"
+host = "cloudimperiumgames.wd503.myworkdayjobs.com"
+tenant = "cloudimperiumgames"
+site = "CIG_Global_Careers"
+# Workday gives no experience level, so only keep titles that suit a graduate.
+only_titles = ["junior", "graduate", "intern", "assistant", "associate", "qa", "editor",
+               "technical artist", "technical animator", "tools", "pipeline", "coordinator"]
+
+[[sources]]
+type = "bamboohr"
+name = "Fuse Games"
+subdomain = "fusegames"
+
+[[sources]]
+type = "bamboohr"
+name = "Bulkhead"
+subdomain = "bulkhead"
+
+[[sources]]
+type = "workable"
+name = "Rebellion"
+account = "rebellion"
+
+[[sources]]
+type = "workable"
+name = "Moonbug Entertainment"
+account = "moonbug-entertainment"
+
+[[sources]]
+type = "workable"
+name = "d3t"
+account = "d3t"
+
+[[sources]]
+type = "workable"
+name = "ustwo games"
+account = "ustwo-games"
+
+[[sources]]
+type = "workable"
+name = "Hutch Games"
+account = "hutch-games"
+
+[[sources]]
+type = "workable"
+name = "Lo-Fi Games"
+account = "lo-fi-games"
+
+[[sources]]
+type = "workable"
+name = "Nexus Studios"
+account = "nexus-studios"
