@@ -1,6 +1,6 @@
 # job-radar
 
-Every morning this checks a set of job sources for new UK and remote junior roles in
+Twice a day, morning and evening, this checks a set of job sources for new UK and remote junior roles in
 animation, games and tools, and posts the new ones to a Discord channel. The best fits
 get a star.
 
@@ -50,7 +50,7 @@ python -m unittest discover tests
 2. Store it as a repository secret (never in the code):
    `gh secret set DISCORD_WEBHOOK_URL`
 3. Run the workflow once from the **Actions** tab (**Daily job check → Run workflow**).
-   After that it runs every morning at 07:00 UTC.
+   After that it runs every day at 07:00 and 19:00 UTC.
 
 ## How it was made
 

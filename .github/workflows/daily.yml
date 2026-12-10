@@ -2,7 +2,8 @@ name: Daily job check
 
 on:
   schedule:
-    - cron: "0 7 * * *" # every day at 07:00 UTC (7am UK in winter, 8am in summer)
+    - cron: "0 7 * * *"  # 07:00 UTC: 7am UK in winter, 8am in summer
+    - cron: "0 19 * * *" # 19:00 UTC: 7pm UK in winter, 8pm in summer
   workflow_dispatch: # lets you run it by hand from the Actions tab
 
 permissions:
