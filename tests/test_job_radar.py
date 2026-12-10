@@ -7,7 +7,7 @@ from pathlib import Path
 from job_radar import discord
 from job_radar.filters import keep, keep_sheet, star
 from job_radar.models import Job, normalise_url
-from job_radar.sources import parse_page, parse_sheet, parse_workable
+from job_radar.sources import parse_page, parse_sheet, parse_workable, parse_workday
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = tomllib.loads((ROOT / "config.toml").read_text(encoding="utf-8"))
@@ -96,6 +96,13 @@ class Sources(unittest.TestCase):
                              "telecommuting": False}]}
         [j] = parse_workable(payload, {"name": "Rebellion"})
         self.assertEqual((j.location, j.level), ("Oxford, United Kingdom", "Entry level"))
+
+    def test_parse_workday_skips_stubs(self):
+        postings = [{"bulletFields": ["X1"]},
+                    {"title": "Junior QA Tester", "externalPath": "/job/Manchester/QA_1",
+                     "locationsText": "Manchester, UK"}]
+        [j] = parse_workday(postings, {"name": "CIG", "host": "cig.test", "site": "Careers"})
+        self.assertEqual(j.url, "https://cig.test/Careers/job/Manchester/QA_1")
 
     def test_parse_page(self):
         html = ('<a aria-label="Apply for Junior Generalist" onclick="x?vacancyID=12">'

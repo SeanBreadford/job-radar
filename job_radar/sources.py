@@ -26,6 +26,12 @@ def fetch(url: str, data: dict | None = None, tries: int = 3) -> bytes:
             req = urllib.request.Request(url, data=body, headers=headers)
             with urllib.request.urlopen(req, timeout=30) as resp:
                 return resp.read()
+        except urllib.error.HTTPError as err:
+            # 429 (rate limited) and 5xx are worth waiting out; other 4xx won't change.
+            if attempt == tries or not (err.code == 429 or err.code >= 500):
+                raise
+            wait = err.headers.get("Retry-After", "")
+            time.sleep(min(int(wait), 120) if wait.isdigit() else 20 * attempt)
         except (urllib.error.URLError, TimeoutError):
             if attempt == tries:
                 raise
@@ -119,23 +125,27 @@ def read_bamboohr(src: dict) -> list[Job]:
 
 def parse_workday(postings: list[dict], src: dict) -> list[Job]:
     base = f"https://{src['host']}/{src['site']}"
+    # Workday sometimes includes stub entries with no title or link; skip them.
     return [
         Job(source=src["name"], company=src["name"], title=p["title"],
             url=base + p["externalPath"], location=p.get("locationsText", ""))
         for p in postings
+        if p.get("title") and p.get("externalPath")
     ]
 
 
 def read_workday(src: dict) -> list[Job]:
     url = f"https://{src['host']}/wday/cxs/{src['tenant']}/{src['site']}/jobs"
-    postings, offset = [], 0
+    postings, offset, total = [], 0, None
     while True:
         page = json.loads(fetch(url, {"limit": 20, "offset": offset,
                                       "searchText": "", "appliedFacets": {}}))
         batch = page.get("jobPostings", [])
         postings += batch
         offset += len(batch)
-        if not batch or offset >= page.get("total", 0) or offset >= 500:
+        if total is None:  # Workday only reports the total on the first page
+            total = page.get("total", 0)
+        if not batch or offset >= total or offset >= 500:
             break
     return parse_workday(postings, src)
 
