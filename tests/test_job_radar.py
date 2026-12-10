@@ -7,7 +7,8 @@ from pathlib import Path
 from job_radar import discord
 from job_radar.filters import keep, keep_sheet, star
 from job_radar.models import Job, normalise_url
-from job_radar.sources import parse_page, parse_sheet, parse_workable, parse_workday
+from job_radar.sources import (parse_greenhouse, parse_hibob, parse_lever, parse_page,
+                               parse_recruitee, parse_sheet, parse_workable, parse_workday)
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = tomllib.loads((ROOT / "config.toml").read_text(encoding="utf-8"))
@@ -48,6 +49,9 @@ class Filters(unittest.TestCase):
         self.assertTrue(keep_sheet(fresh, F, today))
         self.assertFalse(keep_sheet(stale, F, today))
         self.assertFalse(keep_sheet(senior, F, today))
+
+    def test_place_in_title_counts(self):
+        self.assertFalse(keep(job(title="Freelance: CG - Chicago", location="Remote job"), F))
 
     def test_star(self):
         self.assertTrue(star(job(title="Pipeline TD"), F).starred)
@@ -104,6 +108,43 @@ class Sources(unittest.TestCase):
         [j] = parse_workday(postings, {"name": "CIG", "host": "cig.test", "site": "Careers"})
         self.assertEqual(j.url, "https://cig.test/Careers/job/Manchester/QA_1")
 
+    def test_parse_greenhouse_keeps_deadline(self):
+        payload = {"jobs": [{"title": "QA Tester", "absolute_url": "https://gh.test/1",
+                             "location": {"name": "United Kingdom, Guildford"},
+                             "first_published": "2026-12-01T09:00:00-05:00",
+                             "application_deadline": "2026-12-20"}]}
+        [j] = parse_greenhouse(payload, {"name": "Sony"})
+        self.assertEqual((j.posted, j.closes), (date(2026, 12, 1), date(2026, 12, 20)))
+
+    def test_parse_lever(self):
+        postings = [{"text": "Graduate Character Artist", "hostedUrl": "https://lever.test/1",
+                     "categories": {"location": "Cambridge / Hybrid"}, "country": "GB",
+                     "createdAt": 1796894712592, "workplaceType": "hybrid"}]
+        [j] = parse_lever(postings, {"name": "Frontier"})
+        self.assertEqual(j.location, "Cambridge / Hybrid, United Kingdom")
+        self.assertTrue(keep(j, F))
+
+    def test_parse_recruitee(self):
+        payload = {"offers": [{"title": "Runner", "careers_url": "https://r.test/o/runner",
+                               "location": "London, United Kingdom", "experience_code": "entry_level",
+                               "published_at": "2026-11-11 13:43:29 UTC", "close_at": None}]}
+        [j] = parse_recruitee(payload, {"name": "Framestore"})
+        self.assertEqual((j.level, j.closes), ("entry level", None))
+
+    def test_parse_hibob(self):
+        payload = {"jobAdDetails": [{"id": "abc", "title": "Junior Artist",
+                                     "site": "Sheffield", "country": "United Kingdom",
+                                     "publishedAt": "2026-11-16T10:42:52Z", "workspaceType": "On site"}]}
+        [j] = parse_hibob(payload, {"name": "Sumo", "subdomain": "sumo"})
+        self.assertEqual(j.url, "https://sumo.careers.hibob.com/jobs/abc")
+
+    def test_parse_page_location_group(self):
+        html = '<a href="/j/1">Junior Compositor</a><span>London, UK</span>'
+        src = {"name": "S", "pattern": r'href="/j/(?P<id>\d+)">(?P<title>[^<]+)</a><span>(?P<location>[^<]+)',
+               "link": "https://s.test/{id}"}
+        [j] = parse_page(html, src)
+        self.assertEqual(j.location, "London, UK")
+
     def test_parse_page(self):
         html = ('<a aria-label="Apply for Junior Generalist" onclick="x?vacancyID=12">'
                 '<a aria-label="Apply for Junior Generalist" onclick="x?vacancyID=12">')
@@ -121,6 +162,10 @@ class Discord(unittest.TestCase):
         self.assertEqual([len(m["embeds"]) for m in msgs], [10, 10, 3])
         self.assertTrue(msgs[0]["embeds"][0]["title"].startswith("⭐"))
         self.assertIn("23 new jobs", msgs[0]["content"])
+
+    def test_closing_date_shown(self):
+        e = discord.embed(job(closes=date(2027, 1, 2)))
+        self.assertIn("closes 2 Jan", e["description"])
 
 
 if __name__ == "__main__":

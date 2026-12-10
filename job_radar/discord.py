@@ -19,6 +19,8 @@ def embed(job: Job) -> dict:
         details.append(job.level)
     if job.remote:
         details.append("remote")
+    if job.closes:
+        details.append(f"**closes {job.closes.day} {job.closes:%b}**")
     e = {
         "title": (("⭐ " if job.starred else "") + job.title)[:256],
         "url": job.url,

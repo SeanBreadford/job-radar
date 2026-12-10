@@ -14,6 +14,8 @@ uk_locations = [
 non_uk_locations = [
   "united states", "usa", "canada", "montreal", "los angeles", "austin",
   "frankfurt", "germany", "dublin", "australia", "sydney", "india",
+  "new york", "chicago", "vancouver", "toronto", "mumbai", "bangalore", "chennai",
+  "hyderabad", "singapore", "shanghai", "tokyo", "berlin", "paris", "amsterdam",
 ]
 
 # Titles containing any of these are skipped (too senior, or not Sean's field).
@@ -126,3 +128,58 @@ account = "lo-fi-games"
 type = "workable"
 name = "Nexus Studios"
 account = "nexus-studios"
+
+# --- Added after a look round UK studio careers pages (Dec 2026) ---------------
+
+[[sources]]
+type = "page"
+name = "Aardman"
+# Same Eploy careers system as Blue Zoo.
+url = "https://jobs.aardman.com/vacancies/vacancy-search-results.aspx"
+pattern = 'aria-label="Apply for (?P<title>[^"]+)"[^>]*?vacancyID=(?P<id>\d+)'
+link = "https://jobs.aardman.com/vacancies/vacancy-apply.aspx?VacancyID={id}"
+location = "Bristol, UK"
+
+[[sources]]
+type = "recruitee"
+name = "Framestore"
+subdomain = "framestore"
+
+[[sources]]
+type = "page"
+name = "DNEG"
+# Jobvite list page. Jobs listed in several cities only say "2 Locations", so
+# those get skipped; single-city London roles come through.
+url = "https://jobs.jobvite.com/double-negative-visual-effects/jobs"
+pattern = 'href="/double-negative-visual-effects/job/(?P<id>\w+)"[^>]*>\s*<div class="jv-job-list-name"><p[^>]*>(?P<title>[^<]+)</p></div>\s*<div class="jv-job-list-location"><p[^>]*>(?:\s*<div class="jv-meta">)?\s*(?P<location>[^<]+)'
+link = "https://jobs.jobvite.com/double-negative-visual-effects/job/{id}"
+
+[[sources]]
+type = "workable"
+name = "Team17"
+account = "team-17-digital"
+
+[[sources]]
+type = "hibob"
+name = "Sumo Group (Sumo Digital, Atomhawk)"
+subdomain = "sumodigitalltd"
+
+[[sources]]
+type = "lever"
+name = "Frontier Developments"
+site = "frontier"
+eu = true
+
+[[sources]]
+type = "lever"
+name = "Kwalee"
+site = "kwalee"
+eu = true
+
+[[sources]]
+type = "greenhouse"
+name = "PlayStation Studios (Media Molecule, Firesprite)"
+board = "sonyinteractiveentertainmentglobal"
+# A global board with lots of corporate roles; keep the ones that suit a graduate.
+only_titles = ["junior", "graduate", "intern", "assistant", "associate", "qa", "animator",
+               "technical artist", "technical animator", "tools", "pipeline", "coordinator"]

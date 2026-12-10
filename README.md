@@ -15,6 +15,10 @@ It runs on GitHub Actions, so it works with my PC switched off.
 | `workable` | Workable's public jobs API (`apply.workable.com/api/v1/widget/accounts/<account>`) |
 | `bamboohr` | BambooHR's careers JSON (`<subdomain>.bamboohr.com/careers/list`) |
 | `workday` | Workday's careers search API, paged |
+| `greenhouse` | Greenhouse's public job board API (`boards-api.greenhouse.io/v1/boards/<board>/jobs`) |
+| `lever` | Lever's postings API (`api.lever.co` or `api.eu.lever.co/v0/postings/<site>`) |
+| `recruitee` | Recruitee's offers API (`<subdomain>.recruitee.com/api/offers/`) |
+| `hibob` | HiBob's careers site API (`<subdomain>.careers.hibob.com/api/job-ad`) |
 | `page` | Any careers page, read with a regular expression |
 
 Studios and filters live in [`config.toml`](config.toml), so adding a studio or
@@ -30,6 +34,9 @@ changing what counts as a match needs no code changes.
    the workflow commits back after each run.
 4. **Starred** if the title matches a role I'm aiming for (technical artist, pipeline, production
    assistant and so on).
+
+Where a source gives an application deadline (Greenhouse and Recruitee can), the post shows
+"closes 2 Jan". Most studios don't set one.
 
 If one site is down the rest still run, and Discord gets a note saying which one failed.
 

@@ -15,6 +15,7 @@ class Job:
     location: str = ""
     level: str = ""  # experience level, when the source gives one
     posted: date | None = None
+    closes: date | None = None  # application deadline, when the source gives one
     remote: bool = False
     starred: bool = field(default=False, compare=False)
 

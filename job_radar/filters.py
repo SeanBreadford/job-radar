@@ -28,7 +28,9 @@ def _has(text: str, words: list[str]) -> bool:
 
 
 def in_uk(job: Job, f: dict) -> bool:
-    if _has(job.location, f.get("non_uk_locations", [])):
+    # Titles count too: international boards post things like "Freelance: CG - Chicago"
+    # with the location just "Remote".
+    if _has(job.location + " " + job.title, f.get("non_uk_locations", [])):
         return False
     return _has(job.location, f["uk_locations"])
 

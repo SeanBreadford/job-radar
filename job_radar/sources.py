@@ -8,17 +8,19 @@ import re
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 from .models import Job
 
 USER_AGENT = "Mozilla/5.0 (compatible; job-radar/1.0; +https://github.com/SeanBreadford/job-radar)"
 
 
-def fetch(url: str, data: dict | None = None, tries: int = 3) -> bytes:
+def fetch(url: str, data: dict | None = None, tries: int = 3,
+          headers: dict | None = None) -> bytes:
     """GET (or POST JSON when data is given), retrying briefly on network errors."""
     body = json.dumps(data).encode() if data is not None else None
-    headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/html, */*"}
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/html, */*",
+               **(headers or {})}
     if body is not None:
         headers["Content-Type"] = "application/json"
     for attempt in range(1, tries + 1):
@@ -153,20 +155,105 @@ def read_workday(src: dict) -> list[Job]:
 # --- Any careers page (regular expression) ---------------------------------------
 
 def parse_page(html: str, src: dict) -> list[Job]:
+    """A (?P<location>...) group in the pattern, if present, beats the fixed location."""
     seen, jobs = set(), []
     for m in re.finditer(src["pattern"], html, re.S):
         job_id, title = m.group("id"), re.sub(r"\s+", " ", m.group("title")).strip()
         if job_id in seen:
             continue
         seen.add(job_id)
+        found = m.groupdict().get("location")
+        location = re.sub(r"\s+", " ", found).strip() if found else src.get("location", "")
         jobs.append(Job(source=src["name"], company=src["name"], title=title,
-                        url=src["link"].format(id=job_id),
-                        location=src.get("location", "")))
+                        url=src["link"].format(id=job_id), location=location))
     return jobs
 
 
 def read_page(src: dict) -> list[Job]:
-    return parse_page(fetch(src["url"]).decode("utf-8", "replace"), src)
+    raw = fetch(src["url"])
+    try:
+        html = raw.decode("utf-8")
+    except UnicodeDecodeError:  # some careers pages are still Windows-1252
+        html = raw.decode("cp1252", "replace")
+    return parse_page(html, src)
+
+
+# --- Greenhouse ----------------------------------------------------------------
+
+def _iso_date(value) -> date | None:
+    return date.fromisoformat(str(value)[:10]) if value else None
+
+
+def parse_greenhouse(payload: dict, src: dict) -> list[Job]:
+    return [
+        Job(source=src["name"], company=src["name"], title=j["title"], url=j["absolute_url"],
+            location=(j.get("location") or {}).get("name", ""),
+            posted=_iso_date(j.get("first_published")),
+            closes=_iso_date(j.get("application_deadline")))
+        for j in payload.get("jobs", [])
+    ]
+
+
+def read_greenhouse(src: dict) -> list[Job]:
+    url = f"https://boards-api.greenhouse.io/v1/boards/{src['board']}/jobs"
+    return parse_greenhouse(json.loads(fetch(url)), src)
+
+
+# --- Lever ---------------------------------------------------------------------
+
+def parse_lever(postings: list[dict], src: dict) -> list[Job]:
+    jobs = []
+    for j in postings:
+        cats = j.get("categories") or {}
+        location = ", ".join(x for x in (cats.get("location"), j.get("country")) if x)
+        created = j.get("createdAt")
+        jobs.append(Job(
+            source=src["name"], company=src["name"], title=j["text"], url=j["hostedUrl"],
+            location=location.replace(", GB", ", United Kingdom"),
+            posted=datetime.fromtimestamp(created / 1000, timezone.utc).date() if created else None,
+            remote=j.get("workplaceType") == "remote",
+        ))
+    return jobs
+
+
+def read_lever(src: dict) -> list[Job]:
+    host = "api.eu.lever.co" if src.get("eu") else "api.lever.co"
+    return parse_lever(json.loads(fetch(f"https://{host}/v0/postings/{src['site']}?mode=json")), src)
+
+
+# --- Recruitee -----------------------------------------------------------------
+
+def parse_recruitee(payload: dict, src: dict) -> list[Job]:
+    return [
+        Job(source=src["name"], company=src["name"], title=j["title"], url=j["careers_url"],
+            location=j.get("location") or "", level=(j.get("experience_code") or "").replace("_", " "),
+            posted=_iso_date(j.get("published_at")), closes=_iso_date(j.get("close_at")),
+            remote=bool(j.get("remote")))
+        for j in payload.get("offers", [])
+    ]
+
+
+def read_recruitee(src: dict) -> list[Job]:
+    url = f"https://{src['subdomain']}.recruitee.com/api/offers/"
+    return parse_recruitee(json.loads(fetch(url)), src)
+
+
+# --- HiBob ---------------------------------------------------------------------
+
+def parse_hibob(payload: dict, src: dict) -> list[Job]:
+    base = f"https://{src['subdomain']}.careers.hibob.com/jobs/"
+    return [
+        Job(source=src["name"], company=src["name"], title=j["title"], url=base + j["id"],
+            location=", ".join(x for x in (j.get("site"), j.get("country")) if x),
+            posted=_iso_date(j.get("publishedAt")),
+            remote=(j.get("workspaceType") or "").lower() == "remote")
+        for j in payload.get("jobAdDetails", [])
+    ]
+
+
+def read_hibob(src: dict) -> list[Job]:
+    url = f"https://{src['subdomain']}.careers.hibob.com/api/job-ad"
+    return parse_hibob(json.loads(fetch(url, headers={"companyidentifier": src["subdomain"]})), src)
 
 
 READERS = {
@@ -175,4 +262,8 @@ READERS = {
     "bamboohr": read_bamboohr,
     "workday": read_workday,
     "page": read_page,
+    "greenhouse": read_greenhouse,
+    "lever": read_lever,
+    "recruitee": read_recruitee,
+    "hibob": read_hibob,
 }
